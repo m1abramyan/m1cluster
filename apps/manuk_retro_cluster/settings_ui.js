@@ -71,8 +71,23 @@ function status(value, language) {
     return en ? 'Waiting for status' : 'Ожидание состояния приложения';
 }
 
-function attach(ctx, controller) {
-    const ui = ctx.ui, store = controller.store, log = ctx.log || {};
+function attach(ctx, controller, locale) {
+    const nativeUi = ctx.ui, store = controller.store, log = ctx.log || {};
+    const words = locale && locale.getLanguage() === 'zh-CN' ? locale.dict : null;
+    const label = (value) => words && typeof value === 'string' &&
+        Object.prototype.hasOwnProperty.call(words, value) ? words[value] : value;
+    const ui = words && nativeUi ? new Proxy(nativeUi, {
+        get(target, key) {
+            if (key === 'text') return (name, value) => target.text(name, label(value));
+            if (key === 'cells') return (name, row, cells) => {
+                const translated = Object.assign({}, cells);
+                Object.keys(translated).forEach(k => { if (/^Text/.test(k)) translated[k] = label(translated[k]); });
+                return target.cells(name, row, translated);
+            };
+            const value = target[key];
+            return typeof value === 'function' ? value.bind(target) : value;
+        }
+    }) : nativeUi;
     const autostart = !!(ctx.spec && ctx.spec.mguAppStartType === 'autostart');
     if (!ui || !store) throw new Error('Settings require RHMI and ConfigStore');
     const diagnostics = controller.diagnostics;

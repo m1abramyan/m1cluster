@@ -35,7 +35,7 @@ mgu.run({
         ctx.retroController = controller;
         if (!ctx.ui) return;
         if (ctx.retroSettingsUi) ctx.retroSettingsUi.stop();
-        ctx.retroSettingsUi = settingsUi.attach(ctx, controller);
+        ctx.retroSettingsUi = settingsUi.attach(ctx, controller, require('./kit/i18n'));
         // No ui.open(): only a manual entry-point action opens the settings page.
         return ctx.retroSettingsUi.ready;
     },
